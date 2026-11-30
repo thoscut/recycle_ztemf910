@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<!-- Lädt nichts Externes; erlaubt nur Abfragen an das Gerät selbst (goform). -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="same-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Einlass · Geräte-Einrichtung</title>
+<style>
+  :root {
+    --bg: #0b0f14; --card: #141b24; --card2: #1b2531; --line: #27333f;
+    --ink: #eaf1f8; --mut: #93a4b5; --akz: #4aa3ff; --akz2: #2d7fe0;
+    --ok: #3fb950; --warn: #ff7b72; --amber: #e3b341;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #16202b 0%, var(--bg) 60%);
+    color: var(--ink); min-height: 100dvh;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem 2.5rem;
+  }
+  main { max-width: 56rem; margin: 0 auto; }
+  a { color: var(--akz); }
+
+  header { display: flex; align-items: center; gap: .9rem; padding: .4rem 0 1.2rem; }
+  .logo { width: 2.6rem; height: 2.6rem; border-radius: .7rem; flex: 0 0 auto;
+    background: linear-gradient(135deg, var(--akz), #7b5cff); display: grid; place-items: center;
+    font-weight: 800; color: #fff; font-size: 1.1rem; box-shadow: 0 6px 20px -8px var(--akz); }
+  header h1 { font-size: 1.15rem; margin: 0; letter-spacing: .2px; }
+  header .sub { font-size: .8rem; color: var(--mut); margin: 0; }
+  header .rechts { margin-left: auto; text-align: right; font-size: .8rem; color: var(--mut); }
+  header .rechts .uhr { font-variant-numeric: tabular-nums; }
+  header .rechts a { font-size: .78rem; }
+
+  .card { background: linear-gradient(180deg, var(--card) 0%, var(--card2) 100%);
+    border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem;
+    box-shadow: 0 1px 0 #ffffff08 inset, 0 10px 30px -20px #000; }
+  .card + .card { margin-top: 1.1rem; }
+  .card h2 { font-size: 1rem; margin: 0 0 .25rem; display: flex; align-items: center; gap: .5rem; }
+  .card h2 .step { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--akz); color: #04121f;
+    font-size: .85rem; font-weight: 800; display: grid; place-items: center; }
+  .card .hint { color: var(--mut); font-size: .85rem; margin: 0 0 1rem; }
+
+  /* Status */
+  .status-kopf { display: flex; align-items: center; gap: .6rem; cursor: pointer; user-select: none; }
+  .status-kopf h2 { margin: 0; }
+  .status-kopf .chev { margin-left: auto; color: var(--mut); transition: transform .2s; }
+  .status-kopf[aria-expanded=false] .chev { transform: rotate(-90deg); }
+  #status-body { margin-top: 1rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .7rem; }
+  .tile { background: #0e1922; border: 1px solid var(--line); border-radius: .7rem; padding: .7rem .8rem; }
+  .tile .k { font-size: .72rem; color: var(--mut); text-transform: uppercase; letter-spacing: .5px; }
+  .tile .v { font-size: 1.25rem; font-weight: 700; margin-top: .15rem; font-variant-numeric: tabular-nums; }
+  .tile .v small { font-size: .8rem; font-weight: 600; color: var(--mut); }
+  .tile.ok .v { color: var(--ok); } .tile.warn .v { color: var(--amber); } .tile.bad .v { color: var(--warn); }
+
+  .feld { margin: .85rem 0; }
+  label { display: block; font-weight: 600; margin-bottom: .35rem; font-size: .9rem; }
+  input[type=text], input[type=password], select {
+    font: inherit; width: 100%; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: .6rem;
+    background: #0d141c; color: var(--ink); -webkit-appearance: none; appearance: none; }
+  input:focus, select:focus { outline: 3px solid var(--akz2); outline-offset: 1px; border-color: var(--akz); }
+  input.mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: .3px; }
+  .reihe { display: flex; gap: .5rem; align-items: stretch; }
+  .reihe > input { flex: 1; }
+
+  button { font: inherit; padding: .75rem 1.1rem; border: 1px solid var(--line); border-radius: .6rem;
+    background: #1d2733; color: var(--ink); cursor: pointer; font-weight: 600; transition: transform .05s, background .15s; }
+  button:active { transform: translateY(1px); }
+  button.haupt { background: linear-gradient(180deg, var(--akz), var(--akz2)); border-color: var(--akz2);
+    color: #041321; width: 100%; padding: .95rem; font-size: 1.05rem; margin-top: .4rem; box-shadow: 0 10px 24px -14px var(--akz); }
+  button.geist { background: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid var(--akz); outline-offset: 2px; }
+  .mld { font-weight: 600; min-height: 1.4rem; margin-top: .6rem; font-size: .9rem; color: var(--warn); }
+  .mld.ok { color: var(--ok); }
+
+  .tabs { display: flex; gap: .4rem; margin: 0 0 1.1rem; background: #0d141c; padding: .3rem; border-radius: .7rem; border: 1px solid var(--line); }
+  .tabs button { flex: 1; background: transparent; border: none; padding: .7rem; border-radius: .5rem; color: var(--mut); }
+  .tabs button[aria-selected=true] { background: var(--card2); color: var(--ink); box-shadow: 0 1px 0 #ffffff10 inset; }
+
+  .codekarte { background: #fff; border-radius: .9rem; padding: 1.1rem; margin-top: 1rem; display: flex; flex-direction: column; align-items: center; }
+  .codekarte .nr { color: #3a4654; font-size: .8rem; font-weight: 700; align-self: flex-start; margin: 0 0 .5rem; }
+  .codekarte svg { width: 100%; height: auto; display: block; }
+  .codekarte.pdf svg { max-width: 34rem; }
+  .codekarte.qr svg { max-width: 18rem; }
+  .codemeta { margin-top: 1rem; display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; font-size: .85rem; color: var(--mut); }
+  .codemeta b { color: var(--ink); font-weight: 600; word-break: break-all; }
+  .scanhinweis { margin-top: 1rem; padding: .8rem 1rem; border-radius: .6rem; background: #0e1922; border: 1px solid var(--line); font-size: .9rem; color: var(--mut); }
+  .scanhinweis b { color: var(--ok); }
+
+  .ablauf { border-color: #2d5e8a; }
+  .ablauf h2 { margin-bottom: .85rem; }
+  .schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+  .schritte li { display: flex; gap: .7rem; align-items: flex-start; }
+  .schritte .n { flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--akz);
+    color: #04121f; font-weight: 800; display: grid; place-items: center; font-size: .95rem; margin-top: .05rem; }
+  .schritte small { color: var(--mut); }
+  .schritte .tref { display: inline-block; font-size: .72rem; color: var(--akz); border: 1px solid var(--line);
+    border-radius: .4rem; padding: .05rem .4rem; margin-left: .3rem; white-space: nowrap; }
+  .ablauf-fuss { color: var(--mut); font-size: .82rem; margin: .95rem 0 0; }
+  footer { text-align: center; color: var(--mut); font-size: .78rem; margin-top: 1.6rem; line-height: 1.6; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">EC</div>
+    <div>
+      <h1>Einlass · Geräte-Einrichtung</h1>
+      <p class="sub">TC26/27 einrichten &amp; WLAN beitreten — lokal auf dem MF910</p>
+    </div>
+    <div class="rechts">
+      <div class="uhr" id="uhr">–</div>
+      <a href="/index_zte.html">Geräte-Admin ⚙</a>
+    </div>
+  </header>
+
+  <!-- ===================== ABLAUF ===================== -->
+  <section class="card ablauf">
+    <h2>🎫 Einlass einrichten — in 3 Schritten</h2>
+    <ol class="schritte">
+      <li><span class="n">1</span><div><b>WLAN-Barcode</b> scannen<span class="tref">Tab „① WLAN (Scanner)"</span><br>
+        <small>Der TC26/27 verbindet sich mit dem WLAN <b>adv2026_24</b>.</small></div></li>
+      <li><span class="n">2</span><div><b>pretixSCAN</b> mit pretix verbinden<br>
+        <small>Erst danach weiter — das DataWedge-Profil braucht die Verbindung.</small></div></li>
+      <li><span class="n">3</span><div><b>DataWedge-Barcode</b> scannen<span class="tref">Tab „② DataWedge"</span><br>
+        <small>Lädt das Scan-Profil <code>pretixEMC</code> vom MF910.</small></div></li>
+    </ol>
+    <p class="ablauf-fuss">Helfer-Handys ins WLAN: Tab <b>„WLAN-QR"</b>. · Live-Status &amp; aktuelle Zugangsdaten: <b>Gerätestatus</b> unten.</p>
+  </section>
+
+  <!-- ===================== STATUS ===================== -->
+  <section class="card">
+    <div class="status-kopf" id="status-kopf" role="button" tabindex="0" aria-expanded="false" aria-controls="status-body">
+      <h2>📶 Gerätestatus</h2>
+      <span class="chev">▾</span>
+    </div>
+    <div id="status-body" hidden>
+      <div id="status-login">
+        <p class="hint">Einmalig mit dem Geräte-Passwort verbinden, dann aktualisiert der Status automatisch.
+           Das Passwort bleibt nur in diesem Browser.</p>
+        <div class="feld">
+          <label for="st-pw">Geräte-Passwort (MF910-Weboberfläche)</label>
+          <div class="reihe">
+            <input id="st-pw" type="password" autocomplete="off" placeholder="Passwort">
+            <button type="button" id="st-login" class="geist">Verbinden</button>
+          </div>
+        </div>
+        <div class="mld" id="st-mld"></div>
+      </div>
+      <div id="status-tiles" hidden>
+        <div class="tiles">
+          <div class="tile" id="t-akku"><div class="k">Akku</div><div class="v">–</div></div>
+          <div class="tile" id="t-netz"><div class="k">Mobilnetz</div><div class="v">–</div></div>
+          <div class="tile" id="t-signal"><div class="k">Signal</div><div class="v">–</div></div>
+          <div class="tile" id="t-daten"><div class="k">Datenverbindung</div><div class="v">–</div></div>
+          <div class="tile" id="t-wlan"><div class="k">WLAN (SSID)</div><div class="v">–</div></div>
+        </div>
+        <p class="hint" style="margin:.8rem 0 0" id="st-aktuell">zuletzt aktualisiert: –</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TABS ===================== -->
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-tc" aria-selected="true" aria-controls="panel-tc">① WLAN (Scanner)</button>
+    <button role="tab" id="tab-dw" aria-selected="false" aria-controls="panel-dw">② DataWedge</button>
+    <button role="tab" id="tab-qr" aria-selected="false" aria-controls="panel-qr">WLAN-QR</button>
+  </div>
+
+  <!-- TC26/27 Staging (PDF417) -->
+  <section id="panel-tc" class="card" role="tabpanel" aria-labelledby="tab-tc">
+    <h2><span class="step">1</span> WLAN-Zugang als Staging-Barcode</h2>
+    <p class="hint">Den Barcode mit dem <b>Zebra-Staging-Client</b> des TC26/27 vom Bildschirm scannen —
+       das Gerät übernimmt das WLAN automatisch (PDF417, erprobtes Format).</p>
+    <p class="hint vor-login" style="margin:-.4rem 0 1rem">💡 Nach Anmeldung im <b>Gerätestatus</b> (oben) lassen sich die aktuellen WLAN-Daten automatisch übernehmen.</p>
+    <div class="feld nach-login" hidden>
+      <label for="tc-netz">Aktuelle WLAN-Daten vom Gerät übernehmen</label>
+      <div class="reihe">
+        <select id="tc-netz"><option value="gast" selected>Gäste-WLAN (Scanner)</option><option value="haupt">Haupt-WLAN</option></select>
+        <button type="button" id="tc-uebernehmen">📶 Übernehmen</button>
+      </div>
+    </div>
+    <div class="feld"><label for="ssid">WLAN-Name (SSID)</label>
+      <input id="ssid" class="mono" type="text" value="adv2026_24" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="feld"><label for="pass">WLAN-Passwort</label>
+      <div class="reihe"><input id="pass" class="mono" type="password" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="8–63 Zeichen">
+        <button type="button" id="zeigen" class="geist" aria-pressed="false">Anzeigen</button></div></div>
+    <div class="feld"><label for="modus">Verschlüsselung</label>
+      <select id="modus"><option value="2" selected>WPA2/WPA3 (Übergangsmodus)</option><option value="5">nur WPA3</option></select></div>
+    <button type="button" id="erzeugen" class="haupt">Staging-Barcode erzeugen</button>
+    <div class="mld" id="meldung" role="alert"></div>
+    <div id="ausgabe" hidden>
+      <div id="codes"></div>
+      <div class="codemeta"><span>WLAN</span><b id="b-ssid">–</b><span>Modus</span><b id="b-modus">–</b><span>Erzeugt</span><b id="b-datum">–</b></div>
+      <div class="scanhinweis">Reihenfolge am Gerät: erst dieses <b>WLAN-Blatt</b> scannen,
+        dann <b>pretixSCAN</b> mit pretix verbinden, dann das DataWedge-Blatt.</div>
+      <button type="button" id="neu" class="geist" style="margin-top:.9rem;width:100%">Neu eingeben</button>
+    </div>
+  </section>
+
+  <!-- WLAN-Beitritt (QR) -->
+  <section id="panel-qr" class="card" role="tabpanel" aria-labelledby="tab-qr" hidden>
+    <h2><span class="step">★</span> WLAN-Beitritt per QR (Handy/Tablet)</h2>
+    <p class="hint">QR mit der <b>Handy-Kamera</b> scannen → Gerät schlägt den WLAN-Beitritt vor.
+       Für Helfer/Besucher, nicht für die Zebra-Scanner.</p>
+    <p class="hint vor-login" style="margin:-.4rem 0 1rem">💡 Nach Anmeldung im <b>Gerätestatus</b> (oben) lassen sich die aktuellen WLAN-Daten automatisch übernehmen.</p>
+    <div class="feld nach-login" hidden>
+      <label for="qr-netz">Aktuelle WLAN-Daten vom Gerät übernehmen</label>
+      <div class="reihe">
+        <select id="qr-netz"><option value="gast" selected>Gäste-WLAN (adv2026_24)</option><option value="haupt">Haupt-WLAN</option></select>
+        <button type="button" id="qr-uebernehmen">📶 Übernehmen</button>
+      </div>
+    </div>
+    <div class="feld"><label for="q-ssid">WLAN-Name (SSID)</label>
+      <input id="q-ssid" class="mono" type="text" value="adv2026_24" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="feld"><label for="q-pass">WLAN-Passwort</label>
+      <div class="reihe"><input id="q-pass" class="mono" type="password" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Passwort">
+        <button type="button" id="q-zeigen" class="geist" aria-pressed="false">Anzeigen</button></div></div>
+    <button type="button" id="q-erzeugen" class="haupt">QR-Code erzeugen</button>
+    <div class="mld" id="q-meldung" role="alert"></div>
+    <div id="q-ausgabe" hidden>
+      <div id="q-codes"></div>
+      <div class="codemeta"><span>WLAN</span><b id="q-b-ssid">–</b></div>
+      <div class="scanhinweis">Kamera-App öffnen und auf den QR halten — <b>iPhone und Android</b> bieten den Beitritt direkt an.</div>
+      <button type="button" id="q-neu" class="geist" style="margin-top:.9rem;width:100%">Neu eingeben</button>
+    </div>
+  </section>
+
+  <!-- DataWedge (generische Engine) -->
+  <section id="panel-dw" class="card" role="tabpanel" aria-labelledby="tab-dw" hidden>
+    <h2><span class="step">②</span> DataWedge-Profil als Barcode</h2>
+    <p class="hint">Nach dem WLAN-Barcode und dem Verbinden von <b>pretixSCAN</b> mit pretix scannen.
+       Löscht alte Profile und lädt das DataWedge-Profil <code>pretixEMC</code> vom MF910.</p>
+    <div class="feld"><label for="dw-url">Adresse der Profil-ZIP (liefert der MF910 aus)</label>
+      <input id="dw-url" class="mono" type="text" value="http://192.168.25.1/dwprofile_pretixEMC.zip" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <button type="button" id="dw-erzeugen" class="haupt">DataWedge-Barcode erzeugen</button>
+    <div class="mld" id="dw-meldung" role="alert"></div>
+    <div id="dw-ausgabe" hidden>
+      <div id="dw-codes"></div>
+      <div class="codemeta"><span>Profil</span><b>pretixEMC</b><span>ZIP</span><b id="dw-b-url">–</b></div>
+      <div class="scanhinweis"><b>Reihenfolge:</b> ① WLAN-Barcode → pretixSCAN mit pretix verbinden → ② dieser Barcode.
+        Die ZIP muss vom Scanner erreichbar sein (im WLAN <b>adv2026_24</b>).</div>
+      <button type="button" id="dw-neu" class="geist" style="margin-top:.9rem;width:100%">Neu</button>
+    </div>
+  </section>
+
+  <footer>
+    Barcode-Engine identisch zum erprobten WLAN-Generator (PDF417, zxing-cpp, Apache-2.0) · QR via qrcode (MIT).<br>
+    Diese Seite lädt nichts nach. Abfragen gehen nur an den MF910 selbst.
+  </footer>
+</main>
+
+<script>
+"use strict";
+// =========== QR-Engine (qrcode 1.5.4, MIT, gebündelt) — setzt QRCreate ===========
+__QRBUNDLE__
+// =========== PDF417-Engine (1:1 aus wlan_generator.html) ===========
+const MUSTER = `__MUSTER__`.split("\n").map(z => z.split(",").map(h => parseInt(h, 16)));
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const STUECK = 518;
+const MODI = { "2": "WPA2/WPA3 (Übergangsmodus)", "5": "nur WPA3" };
+class Eingabefehler extends Error {}
+function pruefen(name, wert, min, max) {
+  if (wert.length < min || wert.length > max)
+    throw new Eingabefehler(`${name}: ${min} bis ${max} Zeichen nötig, eingegeben sind ${wert.length}.`);
+  if (wert !== wert.trim()) throw new Eingabefehler(`${name}: Leerzeichen am Anfang oder Ende entfernen.`);
+  for (const z of wert) {
+    const c = z.codePointAt(0);
+    if (c < 0x20 || c > 0x7e) throw new Eingabefehler(`${name}: Das Zeichen „${z}" geht nicht (nur ASCII, keine Umlaute/ß).`);
+    if (z === '"' || z === "'" || z === "\\") throw new Eingabefehler(`${name}: Anführungszeichen, Apostroph und Rückstrich gehen nicht.`);
+  }
+}
+function profilText(ssid, pass, modus) {
+  pruefen("Name des WLANs", ssid, 1, 32);
+  pruefen("WLAN-Passwort", pass, 8, 63);
+  if (!(modus in MODI)) throw new Eingabefehler("Verschlüsselung: unbekannte Auswahl.");
+  const kopf = '"1":"0","19":"0","11":"0","48":';
+  const anlegen = `{${kopf}"Add","125":"0","24":{"8":"enable"},"0":{"49":"${ssid}","50":"1","53":"${modus}",` +
+                  `"97":"1","104":"0","176":{"82":"Passphrase","83":"1","89":"${pass}"}}}`;
+  const verbinden = `{${kopf}"Connect","125":"0","24":{"8":"enable"},"0":{"49":"${ssid}"}}`;
+  return `zh("Wi-Fi",'{"zd":${anlegen}}');zh("Wi-Fi",'{"zd":${verbinden}}');`;
+}
+function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1));}return(c^0xffffffff)>>>0;}
+async function strom(bytes,wandler){const s=new Blob([bytes]).stream().pipeThrough(wandler);return new Uint8Array(await new Response(s).arrayBuffer());}
+async function nutzdaten(text){
+  if(typeof CompressionStream==="undefined") throw new Eingabefehler("Browser zu alt (CompressionStream fehlt). Aktuellen Chrome/Edge/Firefox verwenden.");
+  const roh=Uint8Array.from(text,z=>z.charCodeAt(0));
+  const deflate=await strom(roh,new CompressionStream("deflate-raw"));
+  const le=n=>[n&255,(n>>>8)&255,(n>>>16)&255,n>>>24];
+  return Uint8Array.from([0x74,0x0a,0x1f,0x8b,8,0,0,0,0,0,4,0,...deflate,...le(crc32(roh)),...le(roh.length)]);
+}
+function zufallsKennung(){const z=crypto.getRandomValues(new Uint8Array(2));return B64[z[0]&63]+B64[z[1]&63];}
+const binaer=bytes=>Array.from(bytes,b=>String.fromCharCode(b)).join("");
+function teile(nutz,kennung){
+  const k=atob(kennung+"AA");
+  const b64=btoa(String.fromCharCode(k.charCodeAt(0),(k.charCodeAt(1)&0xf0)|0x0e)+binaer(nutz));
+  if(b64.slice(0,2)!==kennung) throw new Error("Kennung passt nicht zum Datenstrom.");
+  const rest=b64.slice(2),aus=[];
+  const anzahl=Math.ceil(rest.length/STUECK);
+  if(anzahl>255) throw new Eingabefehler("Zu viele Daten für ein Blatt.");
+  for(let i=0;i<anzahl;i++){
+    const s=rest.slice(i*STUECK,(i+1)*STUECK);
+    let summe=0;for(const z of s)summe=(summe+z.charCodeAt(0))&255;
+    aus.push("SN"+String.fromCharCode(0x30+(summe>>4),0x30+(summe&15),i+1,anzahl)+kennung+s);
+  }
+  return aus;
+}
+async function zurueck(inhalte){
+  let b64=inhalte[0].slice(6,8);
+  for(const t of inhalte)b64+=t.slice(8);
+  const bytes=Uint8Array.from(atob(b64),z=>z.charCodeAt(0));
+  const text=await strom(bytes.slice(4),new DecompressionStream("gzip"));
+  return binaer(text);
+}
+function pdf417(inhalt){
+  const b=Array.from(inhalt,z=>z.charCodeAt(0));
+  const cw=[0,b.length%6===0?924:901];
+  let i=0;
+  for(;i+6<=b.length;i+=6){let v=0n;for(let j=0;j<6;j++)v=v*256n+BigInt(b[i+j]);const g=[];for(let j=0;j<5;j++){g.unshift(Number(v%900n));v/=900n;}cw.push(...g);}
+  for(;i<b.length;i++)cw.push(b[i]);
+  const m=cw.length;
+  const stufe=m<=40?2:m<=160?3:m<=320?4:5;
+  const k=2<<stufe;
+  if(m+k>928) throw new Eingabefehler("Zu viele Daten für einen Barcode.");
+  let spalten=0,zeilen=0,guete=Infinity;
+  for(let s=1;s<=30;s++){const z=Math.max(3,Math.ceil((m+k)/s));if(z>90)continue;const g=Math.abs((17*s+69)/(z*3)-3);if(g<guete){guete=g;spalten=s;zeilen=z;}}
+  while(cw.length<spalten*zeilen-k)cw.push(900);
+  cw[0]=cw.length;
+  let g=[1],a=1;
+  for(let n=1;n<=k;n++){a=(a*3)%929;const neu=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){neu[j+1]=(neu[j+1]+g[j])%929;neu[j]=(neu[j]+929*929-a*g[j])%929;}g=neu;}
+  const e=new Array(k).fill(0);
+  for(const d of cw){const t=(d+e[k-1])%929;for(let j=k-1;j>0;j--)e[j]=(e[j-1]+929-(t*g[j])%929)%929;e[0]=(929-(t*g[0])%929)%929;}
+  for(let j=k-1;j>=0;j--)cw.push((929-e[j])%929);
+  return {cw,spalten,zeilen,stufe};
+}
+function matrix(inhalt){
+  const {cw,spalten,zeilen,stufe}=pdf417(inhalt);
+  const bits=n=>n.toString(2).padStart(17,"0");
+  const aus=[];
+  for(let r=0;r<zeilen;r++){
+    const c=r%3,basis=30*Math.floor(r/3);
+    const a=Math.floor((zeilen-1)/3),bb=stufe*3+(zeilen-1)%3,s=spalten-1;
+    const links=basis+[a,bb,s][c],rechts=basis+[s,a,bb][c];
+    let z="11111111010101000"+bits(MUSTER[c][links]);
+    for(let i=0;i<spalten;i++)z+=bits(MUSTER[c][cw[r*spalten+i]]);
+    aus.push(z+bits(MUSTER[c][rechts])+"111111101000101001");
+  }
+  return aus;
+}
+
+// =========== Generische StageNow-Profil-Engine (Port von make_barcodes.js_text_bauen, Parität gegen Python verifiziert) ===========
+class ProfilFehler extends Error {}
+const JS_WIFI_PARM = {UseRegulatory:"1",UseDiagnosticOptions:"19",UseAdvancedOptions:"11",NetworkAction:"48",UseHotspotOptions:"125",WiFiAction:"8",WifiVerbose:"9",WifiWakeup:"10",SSID:"49",SecurityMode:"50",WPAModePersonal:"53",UseDHCP:"97",UseProxy:"104",KeyType:"82",ProtectKey:"83",PassphraseWPAEncrypted:"89"};
+const JS_WIFI_GRUPPE = {"System":"24","network-profile":"0","key-details":"176"};
+const GEHEIM = new Set(["PassphraseWPAEncrypted"]);
+const VERSCHLUESSELT = "&#1272&#127";
+function kinderElemente(k){const a=[];for(const n of k.childNodes||[])if(n.nodeType===1)a.push(n);return a;}
+function jsWert(typ,parm,geheim){
+  const name=parm.getAttribute("name"); let wert=parm.getAttribute("value"); if(wert==null)wert="";
+  if(wert.includes("TODO")) throw new ProfilFehler(`${typ}.${name}: Wert enthält noch 'TODO'.`);
+  if(GEHEIM.has(name)||wert.startsWith(VERSCHLUESSELT)) wert=geheim(typ,name);
+  const asciiOk=/^[\x00-\x7f]*$/.test(wert);
+  const strafe=/["'\\]/.test(wert)||Array.from(wert).some(z=>z.charCodeAt(0)<0x20);
+  if(!wert||!asciiOk||strafe) throw new ProfilFehler(`${typ}.${name}: leer oder mit im JS-Format nicht belegten Zeichen (Anführungszeichen/Apostroph/Rückstrich/Nicht-ASCII).`);
+  return wert;
+}
+function jsObjekt(knoten,typ,geheim){
+  const teile=[];
+  for(const kind of kinderElemente(knoten)){ if(kind.tagName!=="parm")continue;
+    const name=kind.getAttribute("name");
+    if(!(name in JS_WIFI_PARM)) throw new ProfilFehler(`${typ}: Parameter '${name}' ist für JS nicht belegt.`);
+    teile.push(`"${JS_WIFI_PARM[name]}":"${jsWert(typ,kind,geheim)}"`); }
+  for(const kind of kinderElemente(knoten)){ if(kind.tagName!=="characteristic")continue;
+    const gruppe=kind.getAttribute("type");
+    if(!(gruppe in JS_WIFI_GRUPPE)) throw new ProfilFehler(`${typ}: Gruppe '${gruppe}' ist für JS nicht belegt.`);
+    teile.push(`"${JS_WIFI_GRUPPE[gruppe]}":${jsObjekt(kind,typ,geheim)}`); }
+  return "{"+teile.join(",")+"}";
+}
+function gleicheMenge(a,b){if(a.size!==b.size)return false;for(const x of a)if(!b.has(x))return false;return true;}
+function jsTextBauen(xmlText,geheim){
+  const doc=new DOMParser().parseFromString(xmlText.replace(/^\uFEFF/,""),"application/xml");
+  const wurzel=doc.documentElement;
+  if(!wurzel||wurzel.tagName!=="wap-provisioningdoc") throw new ProfilFehler("Wurzelelement muss <wap-provisioningdoc> sein (oder XML ungültig).");
+  const aus=[];
+  for(const bereich of kinderElemente(wurzel)){
+    if(bereich.tagName!=="characteristic") throw new ProfilFehler("Unterhalb der Wurzel sind nur <characteristic> erlaubt.");
+    const typ=bereich.getAttribute("type");
+    if(typ==="Wi-Fi"){ aus.push(`zh("${typ}",'{"zd":${jsObjekt(bereich,typ,geheim)}}');`); continue; }
+    const werte=Array.from(bereich.getElementsByTagName("parm")).map(p=>[p.getAttribute("name"),jsWert(typ,p,geheim)]);
+    const w=Object.fromEntries(werte);
+    if(typ==="DataWedgeMgr"){
+      const erlaubt=new Set(["ConfigurationFile","AutoImporting","ApiImport"]);
+      const fremd=Object.keys(w).filter(n=>!erlaubt.has(n));
+      if(fremd.length) throw new ProfilFehler(`DataWedgeMgr: ${fremd.join(", ")} für JS nicht belegt.`);
+      const daten=werte.map(([n,v])=>`"${n}":"${v}"`).join(",");
+      aus.push(`zvahandler('{"metainfo":{"package":"com.symbol.datawedge","tlc":"DataWedgeMgr"},"zvadata":{${daten}}}');`);
+    }else if(typ==="FileMgr"){
+      const keys=new Set(Object.keys(w)); const need=new Set(["FileAction","ArchiveTargetPathAndFolderName","ArchiveSourceURI"]);
+      if(!gleicheMenge(keys,need)||w.FileAction!=="9") throw new ProfilFehler("FileMgr: für JS ist nur FileAction 9 mit Archiv-Quelle und -Zielordner belegt.");
+      aus.push(`downloadAndExtract("${w.ArchiveSourceURI}","${w.ArchiveTargetPathAndFolderName}");`);
+    }else if(typ==="Intent"){
+      if(w.Action!=="Broadcast") throw new ProfilFehler("Intent: für JS ist nur Action=Broadcast belegt.");
+      const zeilen=["var jsi=createIntent();"];
+      for(const n of ["ActionName","Package","Class","Category"]) if(n in w) zeilen.push(`jsi.${n}="${w[n]}";`);
+      for(const vorsilbe of ["Extra","Extra1"]){
+        if(!((vorsilbe+"Name") in w))continue;
+        const art={string:"putExtraString",boolean:"putExtraBoolean"}[w[vorsilbe+"Type"]];
+        if(!art||!((vorsilbe+"Value") in w)) throw new ProfilFehler(`Intent: ${vorsilbe} braucht Typ string oder boolean und einen Wert.`);
+        zeilen.push(`jsi.${art}("${w[vorsilbe+"Name"]}","${w[vorsilbe+"Value"]}");`); }
+      const bekannt=new Set(["Action","ActionName","Package","Class","Category","ExtraName","ExtraType","ExtraValue","Extra1Name","Extra1Type","Extra1Value"]);
+      const unbek=Object.keys(w).filter(n=>!bekannt.has(n));
+      if(unbek.length) throw new ProfilFehler(`Intent: ${unbek.join(", ")} für JS nicht belegt.`);
+      aus.push("(function(){"+zeilen.join("")+"sendBroadcast(jsi)})();");
+    }else{ throw new ProfilFehler(`Bereich '${typ}' ist für JS nicht belegt.`); }
+  }
+  return aus.join("");
+}
+// Eingebettetes DataWedge-Profil (= profile/datawedge_vorlage.xml). TODO wird durch die ZIP-URL ersetzt.
+const DW_XML = `<wap-provisioningdoc>
+  <characteristic version="10.5" type="Intent">
+    <parm name="Action" value="Broadcast" />
+    <parm name="ActionName" value="com.symbol.datawedge.api.ACTION" />
+    <characteristic type="Extra">
+      <parm name="ExtraType" value="string" />
+      <parm name="ExtraName" value="com.symbol.datawedge.api.DELETE_PROFILE" />
+      <parm name="ExtraValue" value="pretix" />
+    </characteristic>
+  </characteristic>
+  <characteristic version="10.5" type="Intent">
+    <parm name="Action" value="Broadcast" />
+    <parm name="ActionName" value="com.symbol.datawedge.api.ACTION" />
+    <characteristic type="Extra">
+      <parm name="ExtraType" value="string" />
+      <parm name="ExtraName" value="com.symbol.datawedge.api.DELETE_PROFILE" />
+      <parm name="ExtraValue" value="pretixEMC" />
+    </characteristic>
+  </characteristic>
+  <characteristic version="11.3" type="FileMgr">
+    <parm name="FileAction" value="9" />
+    <characteristic type="file-details">
+      <parm name="ArchiveTargetPathAndFolderName" value="/enterprise/device/settings/datawedge/autoimport" />
+      <parm name="ArchiveSourceURI" value="TODO" />
+    </characteristic>
+  </characteristic>
+</wap-provisioningdoc>`;
+
+// =========== Oberfläche ===========
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+function uhr(){ $("uhr").textContent = new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
+uhr(); setInterval(uhr,1000);
+
+// ---- SVG-Renderer ----
+function svgPdf(zeilen){
+  const rand=4,hoch=3,breit=zeilen[0].length;
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox",`0 0 ${breit+2*rand} ${zeilen.length*hoch+2*rand}`);
+  svg.setAttribute("shape-rendering","crispEdges"); svg.setAttribute("role","img"); svg.setAttribute("aria-label","WLAN-Einrichtung als Barcode");
+  let d="";
+  zeilen.forEach((z,r)=>{for(let x=0;x<breit;x++){if(z[x]!=="1")continue;let e=x;while(e<breit&&z[e]==="1")e++;d+=`M${x+rand} ${r*hoch+rand}h${e-x}v${hoch}h${x-e}z`;x=e;}});
+  const hg=document.createElementNS(NS,"rect");hg.setAttribute("width","100%");hg.setAttribute("height","100%");hg.setAttribute("fill","#fff");
+  const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("fill","#000");
+  svg.append(hg,p); return svg;
+}
+function svgQr(rows){
+  const rand=4,n=rows.length;
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox",`0 0 ${n+2*rand} ${n+2*rand}`);
+  svg.setAttribute("shape-rendering","crispEdges"); svg.setAttribute("role","img"); svg.setAttribute("aria-label","WLAN-Beitritt als QR-Code");
+  let d="";
+  for(let r=0;r<n;r++){const z=rows[r];for(let x=0;x<n;x++){if(z[x]!=="1")continue;let e=x;while(e<n&&z[e]==="1")e++;d+=`M${x+rand} ${r+rand}h${e-x}v1h${x-e}z`;x=e;}}
+  const hg=document.createElementNS(NS,"rect");hg.setAttribute("width","100%");hg.setAttribute("height","100%");hg.setAttribute("fill","#fff");
+  const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("fill","#000");
+  svg.append(hg,p); return svg;
+}
+
+// ---- Tabs ----
+function wechsel(zu){
+  for(const t of ["tc","dw","qr"]){
+    $("tab-"+t).setAttribute("aria-selected", t===zu);
+    $("panel-"+t).hidden = t!==zu;
+  }
+}
+$("tab-tc").addEventListener("click",()=>wechsel("tc"));
+$("tab-dw").addEventListener("click",()=>wechsel("dw"));
+$("tab-qr").addEventListener("click",()=>wechsel("qr"));
+
+// ---- DataWedge-Barcode (generische Engine) ----
+function dwLeeren(){ $("dw-codes").replaceChildren(); $("dw-ausgabe").hidden=true; }
+async function dwErzeugen(){
+  dwLeeren(); $("dw-meldung").textContent="";
+  try{
+    const url=$("dw-url").value.trim();
+    if(!url) throw new Error("Bitte die ZIP-Adresse angeben.");
+    const text=jsTextBauen(DW_XML.replace(/TODO/g,url), ()=>"");
+    const inhalte=teile(await nutzdaten(text), zufallsKennung());
+    if(await zurueck(inhalte)!==text) throw new Error("Gegenprobe fehlgeschlagen.");
+    inhalte.forEach((t,i)=>{ const karte=document.createElement("div"); karte.className="codekarte pdf";
+      if(inhalte.length>1){const nr=document.createElement("p");nr.className="nr";nr.textContent=`Barcode ${i+1} von ${inhalte.length}`;karte.append(nr);}
+      karte.append(svgPdf(matrix(t))); $("dw-codes").append(karte); });
+    $("dw-b-url").textContent=url;
+    $("dw-ausgabe").hidden=false; $("dw-ausgabe").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(f){ dwLeeren(); $("dw-meldung").textContent=(f instanceof ProfilFehler||f instanceof Eingabefehler)?f.message:"Fehler: "+f.message; }
+}
+$("dw-erzeugen").addEventListener("click",dwErzeugen);
+$("dw-neu").addEventListener("click",()=>{dwLeeren();$("dw-meldung").textContent="";});
+$("dw-url").addEventListener("input",dwLeeren);
+
+// ---- PDF417-Staging ----
+function pdfLeeren(){ $("codes").replaceChildren(); $("ausgabe").hidden=true; }
+async function pdfErzeugen(){
+  pdfLeeren(); $("meldung").textContent="";
+  try{
+    const ssid=$("ssid").value, modus=$("modus").value;
+    const text=profilText(ssid,$("pass").value,modus);
+    const inhalte=teile(await nutzdaten(text),zufallsKennung());
+    if(await zurueck(inhalte)!==text) throw new Error("Gegenprobe fehlgeschlagen.");
+    inhalte.forEach((t,i)=>{
+      const karte=document.createElement("div");karte.className="codekarte pdf";
+      if(inhalte.length>1){const nr=document.createElement("p");nr.className="nr";nr.textContent=`Barcode ${i+1} von ${inhalte.length}`;karte.append(nr);}
+      karte.append(svgPdf(matrix(t))); $("codes").append(karte);
+    });
+    $("b-ssid").textContent=ssid; $("b-modus").textContent=MODI[modus];
+    $("b-datum").textContent=new Date().toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"});
+    $("ausgabe").hidden=false; $("ausgabe").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(f){ pdfLeeren(); $("meldung").textContent = f instanceof Eingabefehler ? f.message : "Interner Fehler: "+f.message; }
+}
+$("erzeugen").addEventListener("click",pdfErzeugen);
+$("neu").addEventListener("click",()=>{pdfLeeren();$("meldung").textContent="";$("pass").focus();});
+$("zeigen").addEventListener("click",()=>{const p=$("pass");if(p.type==="text"){p.type="password";$("zeigen").textContent="Anzeigen";}else{p.type="text";$("zeigen").textContent="Verbergen";}});
+for(const id of ["ssid","pass","modus"]) $(id).addEventListener("input",pdfLeeren);
+$("pass").addEventListener("keydown",e=>{if(e.key==="Enter")pdfErzeugen();});
+
+// ---- WLAN-Beitritt QR ----
+function wifiEscape(s){ return s.replace(/([\\;,:"])/g,"\\$1"); }
+function qrLeeren(){ $("q-codes").replaceChildren(); $("q-ausgabe").hidden=true; }
+function qrErzeugen(){
+  qrLeeren(); $("q-meldung").textContent="";
+  try{
+    const ssid=$("q-ssid").value.trim(), pass=$("q-pass").value;
+    if(ssid.length<1||ssid.length>32) throw new Error("SSID: 1 bis 32 Zeichen.");
+    if(pass.length<8||pass.length>63) throw new Error("WLAN-Passwort: 8 bis 63 Zeichen.");
+    const s = `WIFI:S:${wifiEscape(ssid)};T:WPA;P:${wifiEscape(pass)};;`;
+    const qr = QRCreate(s,"M");
+    const karte=document.createElement("div");karte.className="codekarte qr";
+    karte.append(svgQr(qr.rows)); $("q-codes").append(karte);
+    $("q-b-ssid").textContent=ssid;
+    $("q-ausgabe").hidden=false; $("q-ausgabe").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }catch(f){ qrLeeren(); $("q-meldung").textContent=f.message; }
+}
+$("q-erzeugen").addEventListener("click",qrErzeugen);
+$("q-neu").addEventListener("click",()=>{qrLeeren();$("q-meldung").textContent="";$("q-pass").focus();});
+$("q-zeigen").addEventListener("click",()=>{const p=$("q-pass");if(p.type==="text"){p.type="password";$("q-zeigen").textContent="Anzeigen";}else{p.type="text";$("q-zeigen").textContent="Verbergen";}});
+for(const id of ["q-ssid","q-pass"]) $(id).addEventListener("input",qrLeeren);
+$("q-pass").addEventListener("keydown",e=>{if(e.key==="Enter")qrErzeugen();});
+
+// ---- Gerätestatus ----
+const G="/goform/goform_get_cmd_process", S="/goform/goform_set_cmd_process";
+let pollTimer=null;
+function auf(expand){
+  $("status-kopf").setAttribute("aria-expanded",expand);
+  $("status-body").hidden=!expand;
+}
+$("status-kopf").addEventListener("click",()=>auf($("status-kopf").getAttribute("aria-expanded")!=="true"));
+$("status-kopf").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("status-kopf").click();}});
+
+async function gpost(body){ const r=await fetch(S,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body,credentials:"same-origin"}); return r.json(); }
+async function gget(cmd){ const r=await fetch(`${G}?isTest=false&multi_data=1&cmd=${cmd}`,{credentials:"same-origin"}); return r.json(); }
+
+const NETZ={LIMITED_SERVICE_GSM:"Kein Datennetz",NO_SERVICE:"Kein Netz",ENDC:"5G",LTE_CA:"LTE+",LTE:"LTE",WCDMA:"3G",HSPA:"3G+",HSPAP:"3G+",GSM:"2G",GPRS:"2G",EDGE:"2G"};
+function tile(id,val,cls){ const t=$(id); t.className="tile"+(cls?" "+cls:""); t.querySelector(".v").innerHTML=val; }
+
+async function pollen(){
+  try{
+    const d=await gget("battery_vol_percent,battery_charging,network_type,network_provider,signalbar,SSID1,ppp_status");
+    const akku=d.battery_vol_percent||"?";
+    tile("t-akku",`${akku}<small>%${d.battery_charging==="1"?" ⚡":""}</small>`, (+akku>=30?"ok":(+akku>=15?"warn":"bad")));
+    const nt=NETZ[d.network_type]||d.network_type||"–";
+    const kein = d.network_type==="LIMITED_SERVICE_GSM"||d.network_type==="NO_SERVICE";
+    tile("t-netz",`${nt}${d.network_provider?`<small> · ${d.network_provider}</small>`:""}`, kein?"warn":"ok");
+    const bars=+d.signalbar||0; tile("t-signal",`${"▮".repeat(bars)}${"▯".repeat(Math.max(0,5-bars))} <small>${bars}/5</small>`);
+    const verb=d.ppp_status==="ppp_connected";
+    tile("t-daten",verb?"verbunden":"getrennt",verb?"ok":"warn");
+    tile("t-wlan",d.SSID1||"–");
+    $("st-aktuell").textContent="zuletzt aktualisiert: "+new Date().toLocaleTimeString("de-DE");
+  }catch(f){ $("st-aktuell").textContent="Statusabfrage fehlgeschlagen — ggf. erneut verbinden."; }
+}
+async function stLogin(){
+  const pw=$("st-pw").value; if(!pw){ $("st-mld").textContent="Bitte Passwort eingeben."; return; }
+  $("st-mld").className="mld"; $("st-mld").textContent="Verbinde…"; $("st-login").disabled=true;
+  try{
+    const r=await gpost("isTest=false&goformId=LOGIN&password="+encodeURIComponent(btoa(pw)));
+    if(r.result==="0"||r.result==="4"){
+      $("st-mld").textContent=""; $("status-login").hidden=true; $("status-tiles").hidden=false;
+      await pollen(); if(pollTimer)clearInterval(pollTimer); pollTimer=setInterval(pollen,5000);
+      document.querySelectorAll(".nach-login").forEach(e=>e.hidden=false);
+      document.querySelectorAll(".vor-login").forEach(e=>e.hidden=true);
+    } else {
+      $("st-mld").textContent = r.result==="3"?"Falsches Passwort.":(r.result==="1"?"Anmeldung fehlgeschlagen.":"Antwort: "+r.result);
+    }
+  }catch(f){ $("st-mld").textContent="Keine Verbindung zum Gerät."; }
+  finally{ $("st-login").disabled=false; }
+}
+$("st-login").addEventListener("click",stLogin);
+$("st-pw").addEventListener("keydown",e=>{if(e.key==="Enter")stLogin();});
+
+// ---- Aktuelle WLAN-Daten vom Gerät übernehmen (nur nach Login) ----
+async function aktuelleDaten(netz){
+  const cmd = netz==="gast" ? "m_SSID,m_WPAPSK1" : "SSID1,WPAPSK1";
+  const d = await gget(cmd);
+  return netz==="gast" ? {ssid:d.m_SSID||"", pass:d.m_WPAPSK1||""} : {ssid:d.SSID1||"", pass:d.WPAPSK1||""};
+}
+async function uebernehmenTC(){
+  $("meldung").textContent="";
+  try{ const {ssid,pass}=await aktuelleDaten($("tc-netz").value);
+    if(!ssid||!pass) throw 0;
+    $("ssid").value=ssid; $("pass").value=pass; await pdfErzeugen();
+  }catch(f){ $("meldung").textContent="Konnte Gerätedaten nicht lesen — bitte oben im Gerätestatus (neu) anmelden."; }
+}
+async function uebernehmenQR(){
+  $("q-meldung").textContent="";
+  try{ const {ssid,pass}=await aktuelleDaten($("qr-netz").value);
+    if(!ssid||!pass) throw 0;
+    $("q-ssid").value=ssid; $("q-pass").value=pass; qrErzeugen();
+  }catch(f){ $("q-meldung").textContent="Konnte Gerätedaten nicht lesen — bitte oben im Gerätestatus (neu) anmelden."; }
+}
+$("tc-uebernehmen").addEventListener("click",uebernehmenTC);
+$("qr-uebernehmen").addEventListener("click",uebernehmenQR);
+</script>
+</body>
+</html>

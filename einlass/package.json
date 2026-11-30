@@ -1,0 +1,12 @@
+{
+  "name": "mf910-einlass",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Einlass-Oberflaeche fuer ZTE MF910: Build und Tests (PDF417/QR/DataWedge).",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.6",
+    "qrcode": "1.5.4"
+  }
+}

@@ -1,0 +1,23 @@
+# Node
+node_modules/
+package-lock.json
+*.log
+
+# Secrets / Geräte-Backups — NIEMALS committen
+*shadow*
+*cookies*
+mfpw.txt
+new_root_pw.txt
+*.orig
+*secret*
+
+# Gehört zum separaten stagenow-Projekt, nicht in dieses Repo
+*.zip
+*.db
+
+# Scratch / Build-Temporäres
+page_script.js
+*_served.html
+served.html
+fin.html
+f.html
