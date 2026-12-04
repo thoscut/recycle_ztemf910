@@ -8,6 +8,18 @@ und Methoden. Auch **Sackgassen** festhalten: „X probiert, ging nicht, weil �
 
 ## Wiederverwendbare Techniken (geräteübergreifend)
 
+- **⚠️ VORSICHT MOBILFUNK-VOLUMEN: Ein MiFi/Hotspot am PC zu betreiben kann das Datenvolumen
+  verbrennen.** Sobald man die Netzwerkschnittstelle des Geräts hochbringt (RNDIS/USB-Tethering
+  oder WLAN) UND das Gerät eine aktive Mobilfunk-Datenverbindung hat (oft per Auto-Dial), bekommt
+  der Host eine Internet-Route über das Gerät. Hintergrundverkehr des Hosts (Cloud-Sync wie
+  Nextcloud/OneDrive, OS-Updates, Telemetrie) fließt dann über die SIM. Beispiel aus diesem Repo:
+  ~72 MiB in wenigen Minuten verbrannt, nur durch das Hochbringen von RNDIS zu Analysezwecken.
+  **Regeln:** (1) Vor dem Verbinden prüfen, ob das Gerät Mobilfunk-Daten hat (`network_type`,
+  `ppp_status`) und ob eine Volumengrenze besteht. (2) Direkt nach dem Hochbringen die
+  Host-Route über das Gerät neutralisieren (hohe InterfaceMetric, Gateway entfernen, als
+  „getaktet/metered" markieren) ODER am Gerät **Auto-Dial aus / Daten getrennt** setzen.
+  (3) Nur über die **lokale** Management-IP arbeiten und den Verbrauchszähler im Blick behalten.
+  (4) NIE behaupten „das war nur lokaler Verkehr", ohne den Zähler vorher/nachher zu vergleichen.
 - **Chipsatz zuerst bestimmen.** Er entscheidet fast alles (OpenWrt-Target? Treiber-Blobs?
   Boot-Kette?). Aufdruck, FCC-ID, `/proc/cpuinfo`, Kernel-Banner, USB-VID/PID.
 - **Signierte Boot-Kette = kein Fremd-Kernel.** Qualcomm-MDM/Snapdragon mit `tz`/`sbl`-Partitionen
