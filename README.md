@@ -75,6 +75,7 @@ vom Gerät), **WLAN-QR** (Beitritts-QR). Anpassen und Deployen: [docs/einlass-ui
 
 ## Lizenz / Herkunft
 
+- Eigener Code dieses Repos: **MIT** (siehe `LICENSE`).
 - `qrcode.bundle.js`: qrcode 1.5.4 (MIT).
 - Die PDF417-Mustertabelle (im Build eingesetzt) stammt aus zxing-cpp (Apache-2.0).
 - Die Staging-Engine ist aus dem separaten `stagenow`-Projekt portiert; das konkrete
